@@ -2,8 +2,19 @@ class_name ShopSetsProcessor
 extends RefCounted
 
 ## Processor untuk ShopSet CSV
-## Format output: { "set_name": { "available_days": [...], "item_list": { "shop": [...], "exchange": [...] } } }
+## Kolom dideteksi dari header (header-mapped), bukan posisi tetap, jadi menambah
+## kolom di sheet tidak menggeser data. Kolom available_days dan required_story
+## opsional (sheet versi lama tidak punya).
+## Format output:
+##   { "set_name": { "available_days": [...], "required_story": "...",
+##                   "item_list": { "shop": [...], "exchange": [...] } } }
+## - set_name selalu huruf kecil (game mencari shop lewat shop_name.to_lower())
+## - available_days diambil dari baris pertama set; kosong/tidak ada -> semua hari
+## - required_story hanya ditulis jika set punya nilai
 ## Setiap item adalah tuple: [category, product_id, sale_price, requirement]
+
+const REQUIRED_HEADERS := ["set_shop_name", "product name", "product_category", "product_id", "sale_price", "transaction_type", "product_requirement"]
+const ALL_DAYS := [0, 1, 2, 3, 4, 5, 6]
 
 var _errors: Array[String] = []
 
@@ -15,58 +26,75 @@ func process(csv_path: String) -> Dictionary:
 	if file == null:
 		return _fail("Gagal membuka file CSV: " + csv_path)
 
-	var lines: Array[String] = []
-	while not file.eof_reached():
-		var raw := file.get_line().strip_edges()
-		if not raw.is_empty():
-			lines.append(raw)
-	file.close()
+	# get_csv_line() membaca satu record utuh (kutip, koma, dan newline di dalam kutip)
+	var raw_headers := file.get_csv_line()
+	if raw_headers.size() > 0:
+		raw_headers[0] = raw_headers[0].trim_prefix("﻿")  # buang BOM jika ada
 
-	if lines.size() < 2:
-		return _fail("CSV tidak memiliki cukup baris.")
+	var hmap: Dictionary = {}
+	for i in range(raw_headers.size()):
+		hmap[raw_headers[i].strip_edges().to_lower()] = i
+
+	var missing: Array[String] = []
+	for header in REQUIRED_HEADERS:
+		if not hmap.has(header):
+			missing.append(header)
+	if not missing.is_empty():
+		file.close()
+		return _fail("Header CSV tidak sesuai — kolom tidak ditemukan: %s." % ", ".join(missing))
 
 	var result: Dictionary = {}
 	var current_set := ""
+	var has_data := false
+	var record_num := 1  # header = baris 1, sama seperti nomor baris di sheet
 
-	# Skip header row (index 0)
-	# Kolom: 0=set_shop_name, 1=No., 2=Product Name, 3=product_category,
-	#        4=product_id, 5=sale_price, 6=transaction_type,
-	#        7=product_requirement, 8=lookup_tab
-	for i in range(1, lines.size()):
-		var cols := _parse_csv_line(lines[i])
-		while cols.size() < 9:
-			cols.append("")
+	while not file.eof_reached():
+		var cols := Array(file.get_csv_line())
+		record_num += 1
+		if _is_blank_record(cols):
+			continue
+		has_data = true
 
-		var set_name: String = cols[0].strip_edges()
+		var set_name := _str(cols, hmap, "set_shop_name")
 		if not set_name.is_empty():
-			current_set = set_name
+			current_set = set_name.to_lower()
 			if not result.has(current_set):
-				result[current_set] = {
-					"available_days": [0, 1, 2, 3, 4, 5, 6],
-					"item_list": { "shop": [], "exchange": [] }
-				}
+				result[current_set] = _new_set(cols, hmap, current_set, record_num)
 
 		if current_set.is_empty():
 			continue
 
 		# Skip baris tanpa nama produk DAN tanpa product_id
-		var name_s: String = cols[2].strip_edges()
-		var pid_s: String  = cols[4].strip_edges()
+		var name_s := _str(cols, hmap, "product name")
+		var pid_s := _str(cols, hmap, "product_id")
 		if name_s.is_empty() and pid_s.is_empty():
 			continue
 
-		var category: String = cols[3].strip_edges()
+		var category := _str(cols, hmap, "product_category")
 		if category == "Drinks":
 			category = "Beverages"
 		var category_val = category if not category.is_empty() else null
 
-		var product_id = int(pid_s) if pid_s.is_valid_int() else null
-		var sale_price_s: String = cols[5].strip_edges()
-		var sale_price: int = int(sale_price_s) if sale_price_s.is_valid_int() else 0
-		var tx_type: String = cols[6].strip_edges()
+		var product_id = null
+		if pid_s.is_valid_int():
+			product_id = pid_s.to_int()
+		elif not pid_s.is_empty():
+			_errors.append("Baris %d: product_id '%s' untuk '%s' (set %s) bukan integer, memakai null." % [record_num, pid_s, name_s, current_set])
+
+		var sale_price_s := _str(cols, hmap, "sale_price")
+		var sale_price := 0
+		if sale_price_s.is_valid_int():
+			sale_price = sale_price_s.to_int()
+		elif not sale_price_s.is_empty():
+			_errors.append("Baris %d: sale_price '%s' untuk '%s' (set %s) bukan integer, memakai 0." % [record_num, sale_price_s, name_s, current_set])
+
+		var tx_type := _str(cols, hmap, "transaction_type")
 		if tx_type.is_empty():
 			tx_type = "shop"
-		var req_s: String = cols[7].strip_edges()
+		elif tx_type != "shop" and tx_type != "exchange":
+			_errors.append("Baris %d: transaction_type '%s' untuk '%s' (set %s) tidak dikenal, dianggap 'shop'." % [record_num, tx_type, name_s, current_set])
+
+		var req_s := _str(cols, hmap, "product_requirement")
 		var requirement = req_s if not req_s.is_empty() else null
 
 		var item = [category_val, product_id, sale_price, requirement]
@@ -75,6 +103,11 @@ func process(csv_path: String) -> Dictionary:
 			result[current_set]["item_list"]["exchange"].append(item)
 		else:
 			result[current_set]["item_list"]["shop"].append(item)
+
+	file.close()
+
+	if not has_data:
+		return _fail("CSV tidak memiliki cukup baris.")
 
 	var json_str := _stringify_shopset(result)
 
@@ -107,6 +140,40 @@ func get_errors() -> Array[String]:
 	return _errors
 
 
+## Buat entri set baru dari baris pertamanya (available_days dan required_story).
+func _new_set(cols: Array, hmap: Dictionary, set_key: String, row_num: int) -> Dictionary:
+	var entry := {
+		"available_days": _parse_days(_str(cols, hmap, "available_days"), set_key, row_num),
+		"item_list": { "shop": [], "exchange": [] }
+	}
+	var story := _str(cols, hmap, "required_story")
+	if not story.is_empty():
+		entry["required_story"] = story
+	return entry
+
+
+## "0,1,2,3,4" -> [0, 1, 2, 3, 4]. Kosong -> semua hari. Hari harus 0-6 (0 = Minggu).
+func _parse_days(raw: String, set_key: String, row_num: int) -> Array:
+	if raw.is_empty():
+		return ALL_DAYS.duplicate()
+
+	var days: Array = []
+	for part in raw.split(","):
+		var token := part.strip_edges()
+		if token.is_empty():
+			continue
+		if token.is_valid_int() and token.to_int() >= 0 and token.to_int() <= 6:
+			if token.to_int() not in days:
+				days.append(token.to_int())
+		else:
+			_errors.append("Baris %d: available_days '%s' untuk set %s berisi nilai tidak valid '%s' (harus 0-6), dilewati." % [row_num, raw, set_key, token])
+
+	if days.is_empty():
+		_errors.append("Baris %d: available_days untuk set %s tidak punya hari yang valid, memakai semua hari." % [row_num, set_key])
+		return ALL_DAYS.duplicate()
+	return days
+
+
 # ── Custom JSON stringifier ───────────────────────────────────────────────────
 # Item tuples dan available_days tetap satu baris untuk keterbacaan.
 
@@ -119,7 +186,7 @@ func _stringify_shopset(data: Dictionary) -> String:
 		var sdata: Dictionary = data[sname]
 		var set_comma := "," if si < set_names.size() - 1 else ""
 
-		lines.append('\t"%s":' % sname)
+		lines.append('\t%s:' % JSON.stringify(sname))
 		lines.append("\t{")
 
 		var days: Array = sdata["available_days"]
@@ -127,6 +194,9 @@ func _stringify_shopset(data: Dictionary) -> String:
 		for d in days:
 			days_parts.append(str(d))
 		lines.append('\t\t"available_days": [%s],' % ",".join(days_parts))
+
+		if sdata.has("required_story"):
+			lines.append('\t\t"required_story": %s,' % JSON.stringify(sdata["required_story"]))
 
 		lines.append('\t\t"item_list":')
 		lines.append("\t\t{")
@@ -158,35 +228,26 @@ func _item_to_str(item: Array) -> String:
 		if v == null:
 			parts.append("null")
 		elif typeof(v) == TYPE_STRING:
-			parts.append('"%s"' % v)
+			parts.append(JSON.stringify(v))
 		else:
 			parts.append(str(v))
 	return "[" + ", ".join(parts) + "]"
 
 
-# ── CSV parser ────────────────────────────────────────────────────────────────
+# ── Column helpers ────────────────────────────────────────────────────────────
 
-func _parse_csv_line(line: String) -> Array:
-	var result := []
-	var current := ""
-	var in_quotes := false
-	var i := 0
-	while i < line.length():
-		var c := line[i]
-		if c == '"':
-			if in_quotes and i + 1 < line.length() and line[i + 1] == '"':
-				current += '"'
-				i += 2
-				continue
-			in_quotes = !in_quotes
-		elif c == ',' and not in_quotes:
-			result.append(current)
-			current = ""
-		else:
-			current += c
-		i += 1
-	result.append(current)
-	return result
+func _str(cols: Array, h: Dictionary, key: String) -> String:
+	if not h.has(key):
+		return ""
+	var idx: int = h[key]
+	if idx >= cols.size():
+		return ""
+	return str(cols[idx]).strip_edges()
+
+
+## Record tanpa isi sama sekali (mis. baris terakhir file).
+func _is_blank_record(cols: Array) -> bool:
+	return cols.is_empty() or (cols.size() == 1 and str(cols[0]).strip_edges().is_empty())
 
 
 func _fail(msg: String) -> Dictionary:
