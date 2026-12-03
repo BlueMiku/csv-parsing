@@ -165,6 +165,8 @@ static func _parse_int(value: String) -> int:
 		return stripped.to_int()
 	return 0
 
+## "NinaAtmajaya, 3" -> ["NinaAtmajaya", 3]: nama karakter (String) diikuti jumlah
+## kunjungan (int), array datar karena game membaca Other_Visits[0] dan Other_Visits[1].
 static func _parse_other_visits(value: String) -> Array:
 	if value.is_empty():
 		return []
@@ -175,7 +177,8 @@ static func _parse_other_visits(value: String) -> Array:
 		var name_part: String = parts[i].strip_edges()
 		if not name_part.is_empty():
 			if i + 1 < parts.size() and parts[i + 1].strip_edges().is_valid_int():
-				result.append({"character": name_part, "visits": parts[i + 1].strip_edges().to_int()})
+				result.append(name_part)
+				result.append(parts[i + 1].strip_edges().to_int())
 				i += 2
 				continue
 			else:
