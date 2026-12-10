@@ -23,7 +23,7 @@ Files with problems still generate; the tool lists the warnings and offers to ju
 |---|---|
 | Dialog | Can filter by chapter before generating. |
 | Ingredient, Recipe, Beverage, Decoration, Key Item | Treated as "Items". Generating one asks for confirmation, then converts **every Items CSV in that folder** and merges them into a single JSON (Cancel aborts, nothing is written). **Recipe needs the Ingredient CSV in the same folder** to resolve ingredient and seasoning names to ids. Without it those ids become `-1` (a warning is logged). |
-| Patron | Works on a whole folder: the Patrons, Story, Orders and IdleTalk CSVs must all be there (they are matched by header, not file name). Pick the character to export from the list. |
+| Patron | Works on a whole folder: the Patrons, Story, Orders and IdleChat CSVs must all be there (they are matched by header, not file name). Pick the character to export from the list. |
 | NPC Properties | Reads two files from the same folder, which must be named exactly `Colors.csv` and `NPC Parser Sheet.csv`. |
 | Game Settings, SFX, Music, Blip | Straightforward one-file conversions. |
 | Area Trigger | Needs an area name; it is filled in from the file name when possible. Output is merged into the existing JSON if one is already there. |

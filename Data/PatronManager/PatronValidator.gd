@@ -47,7 +47,7 @@ static func validate_files(base_dir: String, config: Dictionary) -> Dictionary:
 	for key in config:
 		if not detected_files.has(key):
 			var required_headers: Array = config[key].get("required_headers", [])
-			if key == "STORY" or key == "IDLETALK":
+			if key == "STORY" or key == "IDLECHAT":
 				continue
 			errors.append("File dengan header [%s] tidak ditemukan di folder" % ", ".join(required_headers))
 	
@@ -120,7 +120,7 @@ static func validate_character_in_files(base_dir: String, character_name: String
 	var checks = [
 		{"key": "STORY", "use_begins_with": false},
 		{"key": "ORDERS", "use_begins_with": true},
-		{"key": "IDLETALK", "use_begins_with": false}
+		{"key": "IDLECHAT", "use_begins_with": false}
 	]
 	
 	var is_npc = character_name.begins_with("NPC")
@@ -130,11 +130,11 @@ static func validate_character_in_files(base_dir: String, character_name: String
 			var path: String = detected_files[check.key]
 			var file_config = config[check.key]
 			if not _character_exists_in_file(path, file_config["char_header"], character_name, check.use_begins_with):
-				if is_npc and (check.key == "STORY" or check.key == "IDLETALK"):
+				if is_npc and (check.key == "STORY" or check.key == "IDLECHAT"):
 					continue
 				missing_files.append(check.key)
 		else:
-			if not is_npc and (check.key == "STORY" or check.key == "IDLETALK"):
+			if not is_npc and (check.key == "STORY" or check.key == "IDLECHAT"):
 				missing_files.append(check.key + " (File tidak ditemukan)")
 	
 	if missing_files.size() > 0:

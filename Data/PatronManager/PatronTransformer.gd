@@ -8,7 +8,7 @@ static func generate_character_json(data: Dictionary) -> Dictionary:
 	var patron_info: Dictionary = data.get("patron_info", {})
 	var story_data: Array = data.get("story_data", [])
 	var orders_data: Array = data.get("orders_data", [])
-	var idletalk_data: Array = data.get("idletalk_data", [])
+	var idlechat_data: Array = data.get("idlechat_data", [])
 	
 	var spawn_req: Array = _parse_array_field(str(patron_info.get("required_story_id_to_spawn", "")))
 	var stop_req: Array = _parse_array_field(str(patron_info.get("required_story_id_to_stop","")))
@@ -32,7 +32,7 @@ static func generate_character_json(data: Dictionary) -> Dictionary:
 	json_output["required_story_id_to_spawn"] = spawn_req
 	json_output["required_story_id_to_stop"] = stop_req
 	json_output["story_requirements"] = _build_story_requirements(story_data)
-	json_output["idle_talk_requirements"] = _build_idle_talk_requirements(idletalk_data)
+	json_output["idle_chat_requirements"] = _build_idle_chat_requirements(idlechat_data)
 	json_output["orders"] = _build_orders(orders_data, character_name)
 	
 	return json_output
@@ -108,11 +108,11 @@ static func _build_story_requirements(story_data: Array) -> Dictionary:
 	
 	return story_reqs
 
-static func _build_idle_talk_requirements(idletalk_data: Array) -> Dictionary:
+static func _build_idle_chat_requirements(idlechat_data: Array) -> Dictionary:
 	var idle_reqs: Dictionary = {}
 	var talk_entries: Dictionary = {}
 	
-	for entry in idletalk_data:
+	for entry in idlechat_data:
 		var chapter_name: String = str(entry.get("chapter_name", ""))
 		if chapter_name.is_empty():
 			continue
@@ -123,7 +123,7 @@ static func _build_idle_talk_requirements(idletalk_data: Array) -> Dictionary:
 		}
 	
 	if not talk_entries.is_empty():
-		idle_reqs["IdleTalkRequirements"] = talk_entries
+		idle_reqs["IdleChatRequirements"] = talk_entries
 	
 	return idle_reqs
 

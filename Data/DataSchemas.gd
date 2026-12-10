@@ -482,10 +482,10 @@ static func get_patron_files_config() -> Dictionary:
 			"char_header": "set_order_name",
 			"required_headers": ["set_order_name", "entry_1_id", "entry_2_id"]
 		},
-		"IDLETALK": {
-			"filename": "IdleTalkReqs.csv",
+		"IDLECHAT": {
+			"filename": "IdleChatReqs.csv",
 			"char_header": "character_name",
-			"required_headers": ["idletalkreqs", "character_name", "chapter_name"]
+			"required_headers": ["idlechatreqs", "character_name", "chapter_name"]
 		}
 	}
 

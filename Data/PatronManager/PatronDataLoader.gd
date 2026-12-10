@@ -48,7 +48,7 @@ func load_patron_data(base_dir: String, selected_character: String) -> Dictionar
 		"patron_info": {},
 		"story_data": [],
 		"orders_data": [],
-		"idletalk_data": []
+		"idlechat_data": []
 	}
 	
 	# Load each CSV using detected file paths
@@ -64,9 +64,9 @@ func load_patron_data(base_dir: String, selected_character: String) -> Dictionar
 		var orders_rows = PatronParser.parse_patron_csv(_detected_files["ORDERS"])
 		mapped_data["orders_data"] = PatronParser.get_orders_data(orders_rows, selected_character, _config["ORDERS"]["char_header"])
 	
-	if _detected_files.has("IDLETALK"):
-		var idletalk_rows = PatronParser.parse_patron_csv(_detected_files["IDLETALK"])
-		mapped_data["idletalk_data"] = PatronParser.get_idletalk_data(idletalk_rows, selected_character, _config["IDLETALK"]["char_header"])
+	if _detected_files.has("IDLECHAT"):
+		var idlechat_rows = PatronParser.parse_patron_csv(_detected_files["IDLECHAT"])
+		mapped_data["idlechat_data"] = PatronParser.get_idlechat_data(idlechat_rows, selected_character, _config["IDLECHAT"]["char_header"])
 	
 	return {
 		"success": true,

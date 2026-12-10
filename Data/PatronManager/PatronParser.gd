@@ -88,7 +88,7 @@ static func get_orders_data(rows: Array, character_name: String, char_header: St
 	return result
 
 ## Mengambil semua baris idle talk data
-static func get_idletalk_data(rows: Array, character_name: String, char_header: String) -> Array:
+static func get_idlechat_data(rows: Array, character_name: String, char_header: String) -> Array:
 	return get_story_data(rows, character_name, char_header) # Logic sama dengan story data
 
 static func _parse_csv_line_proper(line: String) -> Array:
