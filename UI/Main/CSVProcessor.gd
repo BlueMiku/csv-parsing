@@ -681,6 +681,32 @@ func process_world_map_csv(csv_path: String, output_path: String) -> void:
 	print("[CSVProcessor] World Map JSON saved to: ", output_path)
 
 
+## Process IZAKAYA_LEVELS type CSV (IzakayaLevels sheet -> izakaya_levels.json)
+func process_izakaya_levels_csv(csv_path: String, output_path: String) -> void:
+	processing_started.emit("Memproses Izakaya Levels...")
+
+	var processor := IzakayaLevelsProcessor.new()
+	var result := processor.process_to_file(csv_path, output_path)
+
+	if not result.get("success", false):
+		var errors: Array = result.get("errors", [])
+		processing_error.emit(errors if not errors.is_empty() else ["Gagal memproses file Izakaya Levels"])
+		return
+
+	var rows_count: int = result.get("rows_count", 0)
+	var skipped: int = result.get("skipped_count", 0)
+	var skip_note := (" (%d baris di-skip)" % skipped) if skipped > 0 else ""
+	var status_msg := "Berhasil! %d level diekspor%s → %s" % [rows_count, skip_note, output_path]
+
+	var proc_errors: Array = result.get("errors", [])
+	if proc_errors.size() > 0:
+		processing_warning.emit(proc_errors, output_path, [] as Array[String], [] as Array[Dictionary], "", false)
+	else:
+		processing_completed.emit(true, status_msg)
+
+	print("[CSVProcessor] Izakaya Levels JSON saved to: ", output_path)
+
+
 ## Process GAME_EVENTS type CSV
 func process_game_events_csv(csv_path: String, output_path: String) -> void:
 	processing_started.emit("Memproses Gameplay Events...")

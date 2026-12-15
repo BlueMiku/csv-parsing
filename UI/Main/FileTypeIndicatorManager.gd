@@ -42,6 +42,7 @@ const CSV_TYPE_TO_FILE_TYPE: Dictionary = {
 	CSVConfig.CSVType.EXTRA_FUNCTIONS: 18,         # FileType.EXTRA_FUNCTIONS
 	CSVConfig.CSVType.AREA_DEVELOPMENT: 19,        # FileType.AREA_DEVELOPMENT
 	CSVConfig.CSVType.WORLD_MAP: 20,               # FileType.WORLD_MAP
+	CSVConfig.CSVType.IZAKAYA_LEVELS: 21,          # FileType.IZAKAYA_LEVELS
 	CSVConfig.CSVType.UNKNOWN: 0              # FileType.NONE
 }
 
@@ -137,6 +138,7 @@ func _get_container_for_type(file_type: int) -> PanelContainer:
 		18: return _containers.get("extra_functions")
 		19: return _containers.get("area_development")
 		20: return _containers.get("world_map")
+		21: return _containers.get("izakaya_levels")
 	return null
 
 
@@ -162,5 +164,6 @@ func _get_all_containers() -> Array:
 		_containers.get("archive_profile_content"),
 		_containers.get("extra_functions"),
 		_containers.get("area_development"),
-		_containers.get("world_map")
+		_containers.get("world_map"),
+		_containers.get("izakaya_levels")
 	]

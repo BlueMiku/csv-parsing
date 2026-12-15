@@ -28,6 +28,7 @@ enum CSVType {
 	EXTRA_FUNCTIONS,
 	AREA_DEVELOPMENT,
 	WORLD_MAP,
+	IZAKAYA_LEVELS,
 	UNKNOWN
 }
 
@@ -224,6 +225,14 @@ const TYPE_CONFIGS: Dictionary = {
 		"required_headers": ["no.", "locationnode", "locationcoordinates", "markeroffset", "targettscn", "requirements", "locationtres"],
 		"is_custom_processor": true
 	},
+	CSVType.IZAKAYA_LEVELS: {
+		"name": "izakaya_levels",
+		"group_label": "levels",
+		"root_name": "",
+		"header_patterns": [["slot decor", "home_lv", "table_size"]],
+		"required_headers": ["no", "lvl", "slot decor", "home_lv", "table_size", "table_sprite", "gameplay setting name", "operation", "value", "required_items"],
+		"is_custom_processor": true
+	},
 	CSVType.UNKNOWN: {
 		"name": "unknown",
 		"group_label": "items",
@@ -334,6 +343,11 @@ static func _detect_from_header(header: String, suppress_warning: bool = false) 
 	for pattern in TYPE_CONFIGS[CSVType.WORLD_MAP]["header_patterns"]:
 		if _matches_pattern(header, pattern):
 			return CSVType.WORLD_MAP
+
+	# Check IZAKAYA_LEVELS (IzakayaLevels.csv -> izakaya_levels.json)
+	for pattern in TYPE_CONFIGS[CSVType.IZAKAYA_LEVELS]["header_patterns"]:
+		if _matches_pattern(header, pattern):
+			return CSVType.IZAKAYA_LEVELS
 
 	# Check GAME_SETTINGS type first (GameSettings.csv)
 	for pattern in TYPE_CONFIGS[CSVType.GAME_SETTINGS]["header_patterns"]:
@@ -460,6 +474,8 @@ static func configure_parser(parser: Node, csv_type: CSVType) -> void:
 			pass  # Tipe ini menggunakan processor khusus di AreaDevelopmentProcessor
 		CSVType.WORLD_MAP:
 			pass  # Tipe ini menggunakan processor khusus di WorldMapProcessor
+		CSVType.IZAKAYA_LEVELS:
+			pass  # Tipe ini menggunakan processor khusus di IzakayaLevelsProcessor
 
 
 ## Configure generator berdasarkan tipe CSV
@@ -514,6 +530,8 @@ static func configure_generator(generator: Node, csv_type: CSVType) -> void:
 			pass  # Tipe ini menggunakan processor khusus di AreaDevelopmentProcessor
 		CSVType.WORLD_MAP:
 			pass  # Tipe ini menggunakan processor khusus di WorldMapProcessor
+		CSVType.IZAKAYA_LEVELS:
+			pass  # Tipe ini menggunakan processor khusus di IzakayaLevelsProcessor
 
 
 ## Konfigurasi parser dan generator secara bersamaan
